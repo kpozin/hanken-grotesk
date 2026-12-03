@@ -25,7 +25,7 @@ uv run build.py
 To use the fonts from a JavaScript project, depend on a release tag:
 
 ```sh
-pnpm add github:kpozin/hanken-grotesk#v1.1.1
+pnpm add github:kpozin/hanken-grotesk#v1.2.0
 ```
 
 The upstream README follows.
