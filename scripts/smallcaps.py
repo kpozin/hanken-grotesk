@@ -1,7 +1,7 @@
 """Add Latin small caps, with the smcp and c2sc features and their kerning.
 
-A small cap is a capital from a heavier weight, scaled to a little above the
-x-height: the weight whose stems, once scaled, match the lowercase stems. For the black
+A small cap is a capital scaled to 80% of cap height, from the heavier
+weight whose stems, once scaled, match the lowercase stems. For the black
 master, that weight lies beyond the black master, so its small caps are
 extrapolated. Interpolation and uniform scaling both preserve the italic
 slant.
@@ -19,17 +19,13 @@ from glyphsLib.glyphdata import get_glyph
 from extend import FIGURES, component, new_glyph, replace_once
 
 SUFFIX = ".sc"
-# Small caps' height and spacing, relative to the lowercase. Small caps as
-# tall as the x-height look like petite caps; fonts with designed small caps
-# and x-heights like this one's make them 1.07 to 1.11 times as tall.
-SIZE = 1.08
 
 
 def add_small_caps(designspace):
     sources = sorted(designspace.sources, key=lambda s: next(iter(s.location.values())))
     weights = [next(iter(s.location.values())) for s in sources]
     fonts = [s.font for s in sources]
-    scale = SIZE * fonts[0].info.xHeight / fonts[0].info.capHeight
+    scale = 0.80  # Fraction of cap height.
     # Figures, tabular and proportional, are as tall as capitals, so all
     # small caps get small-cap figures too.
     capitals = latin_capitals(fonts[0]) + [
@@ -40,21 +36,23 @@ def add_small_caps(designspace):
           [name for name, p in plans.items() if ("outline",) in p])
 
     # The weight whose capital stems, scaled, match each master's lowercase.
-    cap_stems = [stem(f, "H") for f in fonts]
-    sc_weights = [inverse(weights, cap_stems, stem(f, "n") / scale) for f in fonts]
+    cap_stems, bearings = zip(*(stem_and_bearings(f["H"]) for f in fonts))
+    sc_weights = [inverse(weights, cap_stems, stem_and_bearings(f["n"])[0] / scale)
+                  for f in fonts]
     print("Small caps from weights", [round(w) for w in sc_weights], "for masters", weights)
-    h_lsbs = [f["H"].getBounds(f).xMin for f in fonts]
 
-    for font, weight, w in zip(fonts, weights, sc_weights):
-        # Extra space on each side, so that H's sidebearings are n's, scaled
-        # like the small caps.
-        pad = SIZE * font["n"].getBounds(font).xMin - scale * interpolate(weights, h_lsbs, w)
+    for font, weight, w, target in zip(fonts, weights, sc_weights, bearings):
+        # Open up the scaled capitals by restoring this master's H bearings.
+        # Apply the same adjustment to every shape to keep H/O spacing intact.
+        # https://glyphsapp.com/learn/making-small-caps
+        left, right = target - scale * interpolate(weights, bearings, w)
+        extra = left + right
 
         def at_weight(values, at=w):
             return interpolate(weights, values, at)
 
         def place(xy):
-            return round(scale * xy[0] + pad), round(scale * xy[1])
+            return round(scale * xy[0] + left), round(scale * xy[1])
 
         def build(name):
             if name + SUFFIX in font:
@@ -66,20 +64,22 @@ def add_small_caps(designspace):
             at = next(x for x in np.linspace(w, weight, 9) if all(
                 a / b > 0.2 for a, b in zip(areas(at_weight_outline(outlines, x)),
                                             areas(outline(font, font[name], components=False)))))
-            glyph.width = round(scale * at_weight([f[name].width for f in fonts], at) + 2 * pad)
+            # Some source tabular digits differ by a unit. Give them one advance.
+            width_name = "zero" if name in FIGURES else name
+            advance = scale * at_weight([f[width_name].width for f in fonts], at)
+            letters = 0
             draw(glyph, at_weight_outline(outlines, at), place)
             anchors = {a.name: place(xy) for a, xy in zip(
                 font[name].anchors,
                 at_weight([[(a.x, a.y) for a in f[name].anchors] for f in fonts], at))}
             if plans[name]:
-                anchors, placed, letters = {}, [], 0
+                anchors, placed = {}, []
                 for i, (kind, *how) in enumerate(plans[name]):
                     base = font[name].components[i].baseGlyph
                     if kind == "letter":
                         dx, dy = at_weight(
                             [f[name].components[i].transformation[4:] for f in fonts], at)
-                        # Every letter before this one gained a pad on each side.
-                        dx, dy = round(scale * dx + 2 * pad * letters), round(scale * dy)
+                        dx, dy = round(scale * dx + extra * letters), round(scale * dy)
                         letters += 1
                         part = build(base)
                     elif kind == "mark":
@@ -96,6 +96,8 @@ def add_small_caps(designspace):
                     glyph.components.append(component(part.name, dx, dy))
                     placed.append({a.name: (a.x + dx, a.y + dy) for a in part.anchors})
                     anchors |= {k: v for k, v in placed[-1].items() if not k.startswith("_")}
+            # IJ gains space for both letters. Attached marks add none.
+            glyph.width = round(advance + extra * max(1, letters))
             for anchor_name, (x, y) in anchors.items():
                 glyph.appendAnchor({"name": anchor_name, "x": x, "y": y})
             return glyph
@@ -189,15 +191,10 @@ def areas(points):
     return result
 
 
-def stem(font, name, height=150):
-    """The width of a glyph's first stem, along a horizontal line near its foot."""
-    xs = []
-    for contour in font[name].contours:
-        for p, q in zip(contour, contour.points[1:] + contour.points[:1]):
-            if q.type == "line" and (p.y - height) * (q.y - height) < 0:
-                xs.append(p.x + (height - p.y) * (q.x - p.x) / (q.y - p.y))
-    xs.sort()
-    return xs[1] - xs[0]
+def stem_and_bearings(glyph):
+    """Measure H or n at the baseline so italic overhang doesn't eat into the gap."""
+    left, inner, _, right = sorted(p.x for c in glyph.contours for p in c if p.y == 0)
+    return inner - left, (left, glyph.width - right)
 
 
 def interpolate(weights, values, w):
