@@ -8,7 +8,7 @@ This fork builds Hanken Grotesk KP, which adds the following to Hanken Grotesk:
 - **Spaces and symbols:** thin, hair, and narrow no-break spaces (1/5, 1/10, and 1/5 em), the word joiner, the primes ′ ″, and the midline ellipsis ⋯ on the math axis.
 - **WOFF2:** `dist/variable/` has each variable font as WOFF2 too, with every glyph and feature.
 
-![Upright and italic small caps at weights 100 through 900, with a comparison to v1.2.0 at regular and bold](images/kp-small-caps-height.png)
+![Small caps at weights 100 through 900. Each row shows upright before and after, then italic before and after, comparing v1.2.0 with the new 80% cap height.](images/kp-small-caps-height.png)
 
 ![Superscripts, subscripts, and small-cap figures in Chrome, before and after](images/kp-figures.png)
 
