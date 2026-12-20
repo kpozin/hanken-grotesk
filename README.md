@@ -2,13 +2,13 @@
 
 This fork builds Hanken Grotesk KP, which adds the following to Hanken Grotesk:
 
-- **Small caps** (`smcp` and `c2sc`) are 80% of cap height in every weight, upright and italic. Each comes from a heavier capital so its stems match the lowercase. The space between two small-cap Hs matches the space between two full capitals at the same weight.
+- **Small caps:** `smcp` and `c2sc` for Latin, in every weight, upright and italic. Small caps are 80% of cap height, and each is drawn from a heavier capital, so its stems match the lowercase.
 - **Transliteration letters:** ʾ ʿ ʹ ʺ ʔ ʕ ʼ ʻ, the letters with dots, lines, and breves below (Ḥ ṣ ḏ ẖ Ḫ …), and the combining macron and breve below (U+0331, U+032E).
 - **Figures:** small-cap figures in `c2sc`, tabular and proportional, and superior and inferior figures for every digit, with `sups`, `subs`, and `sinf` and the Unicode superscripts and subscripts (⁰–⁹, ₀–₉).
 - **Spaces and symbols:** thin, hair, and narrow no-break spaces (1/5, 1/10, and 1/5 em), the word joiner, the primes ′ ″, and the midline ellipsis ⋯ on the math axis.
 - **WOFF2:** `dist/variable/` has each variable font as WOFF2 too, with every glyph and feature.
 
-![Small caps at weights 100 through 900. Each row shows upright before and after, then italic before and after, comparing v1.2.0 with the new 80% cap height.](images/kp-small-caps-height.png)
+![Small caps at weights 100 through 900, upright and italic, with v1.2.0 on the left and 80% of cap height on the right in each pair](images/kp-small-caps-height.png)
 
 ![Superscripts, subscripts, and small-cap figures in Chrome, before and after](images/kp-figures.png)
 
@@ -20,7 +20,7 @@ To build the variable fonts into `dist/variable/`, [install uv](https://docs.ast
 uv run build.py
 ```
 
-`uv run build.py --pristine` builds upstream's fonts with the same pipeline, into `build/fonts/`, and `uv run scripts/compare.py OLD.ttf NEW.ttf` checks that two builds render alike. CI checks that the committed fonts in `dist/` match a fresh build. Run `uv run scripts/coverage.py dist/variable/*` to check character coverage and small-cap height, weight and spacing.
+`uv run build.py --pristine` builds upstream's fonts with the same pipeline, into `build/fonts/`, and `uv run scripts/compare.py OLD.ttf NEW.ttf` checks that two builds render alike. CI checks that the committed fonts in `dist/` match a fresh build, and `scripts/coverage.py` checks character coverage and small-cap metrics.
 
 To use the fonts from a JavaScript project, depend on a release tag:
 
